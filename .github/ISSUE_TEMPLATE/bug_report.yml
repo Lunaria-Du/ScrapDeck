@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! The log file helps a lot: it is in
+        `Scrap Mechanic/Release/DLLModules/ScrapDeck.log`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Load a Survival world
+        2. Turn on …
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: ScrapDeck version
+      description: Shown in ScrapDeck's Settings screen.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux (Steam / Proton)
+        - Windows
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Game mode
+      options:
+        - Survival
+        - Creative
+        - Challenge
+        - Not in a world (main menu)
+  - type: dropdown
+    id: multiplayer
+    attributes:
+      label: Multiplayer?
+      options:
+        - No, single player
+        - Yes, I am the host
+        - Yes, I joined someone else's game
+  - type: textarea
+    id: log
+    attributes:
+      label: ScrapDeck.log
+      description: Paste the content of the log file, or drag the file here.
+      render: text

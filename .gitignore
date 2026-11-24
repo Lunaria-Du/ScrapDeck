@@ -1,0 +1,43 @@
+# --- Dependencies and build output
+node_modules/
+app/dist/
+connector/build/
+*.AppImage
+*.exe
+
+# The connector copied into the app by the build (it is rebuilt from connector/)
+app/resources/connector/
+
+# --- Local data, logs and secrets
+*.db
+*.db-journal
+*.log
+.env
+.env.*
+*.key
+
+# --- Old or temporary files
+connector/lua_old/
+*.lua.off
+*.bak
+*.tmp
+
+# --- Editors and systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Personal files that do not belong in the repository
+References/
+documents/
+ScrapMechanicToolkit.exe
+# Notes for the AI assistant used during development (personal setup, not useful to others)
+CLAUDE.md
+# Old copy of the mod loader (the shipped one, with its license, is app/resources/loader/)
+vendor/
+# The GitHub package this repository was set up from
+git/
+GITHUB

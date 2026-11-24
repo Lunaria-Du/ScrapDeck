@@ -1,0 +1,103 @@
+# Builds and tests everything on every push to main. If the version in app/package.json has no release yet,
+# the release is then created and published automatically (tag v<version>), with the built files.
+# So: to publish a new version, just change "version" in app/package.json and push.
+# A version with a dash (1.2.0-beta.1) is published as a pre-release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: two quick pushes never create the same release twice
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Read the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      released: ${{ steps.read.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version in app/package.json, and is it already released?
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p "require('./app/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version $version is already released: build and tests only"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version $version has no release yet: it will be published if the build passes"
+          fi
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish v${{ needs.version.outputs.version }}
+    needs: [version, build]
+    if: ${{ needs.version.outputs.released == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # create the tag and the release
+      id-token: write        # build provenance attestation
+      attestations: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          path: release
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: connector
+          path: connector
+
+      # The connector alone, for people who want to install it by hand
+      - name: Connector zip
+        run: |
+          cd connector
+          zip -r "../release/ScrapDeck-connector-$VERSION.zip" .
+
+      - name: Checksums
+        working-directory: release
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Only for a public repository: GitHub does not offer attestations for private repositories on
+      # free plans (the release is still created, with its checksums)
+      - name: Build provenance attestation
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            release/*.AppImage
+            release/*.exe
+            release/*.zip
+
+      - name: Create the release (and its tag)
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: ScrapDeck ${{ env.VERSION }}
+          draft: false
+          prerelease: ${{ contains(env.VERSION, '-') }}
+          generate_release_notes: true
+          files: release/*

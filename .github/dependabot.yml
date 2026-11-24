@@ -1,0 +1,11 @@
+# Keeps the GitHub Actions of the workflows up to date (a pull request per update, once a month).
+# Security alerts on the app's npm packages are handled by Dependabot alerts (repository settings).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

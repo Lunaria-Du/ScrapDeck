@@ -1,0 +1,97 @@
+# Builds everything: the connector DLL (+ Lua tests), then the app for Linux and Windows.
+# Not run on its own: called by ci.yml (every push / pull request) and release.yml (version tags).
+name: Build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  connector:
+    name: Connector (DLL + Lua tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MinGW and LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64 luajit
+
+      - name: Build the DLL
+        run: bash connector/build.sh
+
+      - name: Lua tests (fake game)
+        run: |
+          set -o pipefail
+          for mode in survival creative; do
+            echo "::group::fake game: $mode"
+            luajit connector/tests/fake_game.lua "$mode" | tee "test-$mode.txt"
+            echo "::endgroup::"
+            if grep -q "LOAD ERROR" "test-$mode.txt"; then
+              echo "::error::Lua files failed to load in $mode mode"
+              exit 1
+            fi
+          done
+
+      - name: Package the connector
+        run: |
+          mkdir -p out/lua
+          cp connector/build/ScrapDeck.dll out/
+          cp connector/lua/*.lua out/lua/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: connector
+          path: out/
+          if-no-files-found: error
+
+  app:
+    name: App (${{ matrix.name }})
+    needs: connector
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            target: --linux AppImage
+            files: |
+              app/dist/*.AppImage
+          - name: Windows
+            os: windows-latest
+            target: --win portable   # one .exe that runs without installation (as in app/package.json)
+            files: |
+              app/dist/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Same as tools/build_appimage.sh: the app carries the connector, to install it in the game
+      - uses: actions/download-artifact@v8
+        with:
+          name: connector
+          path: app/resources/connector
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build
+        working-directory: app
+        shell: bash
+        run: npx electron-builder ${{ matrix.target }} --publish never
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

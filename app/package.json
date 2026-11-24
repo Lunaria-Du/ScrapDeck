@@ -1,0 +1,53 @@
+{
+  "name": "scrapdeck",
+  "version": "0.8.0",
+  "description": "Toolkit for Scrap Mechanic, for Linux and Windows",
+  "author": "ScrapDeck contributors",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:win": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "local.scrapdeck",
+    "productName": "ScrapDeck",
+    "files": [
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Game",
+      "artifactName": "ScrapDeck-${version}.AppImage",
+      "icon": "build/icon.png"
+    },
+    "win": {
+      "target": "portable",
+      "artifactName": "ScrapDeck-${version}.exe",
+      "icon": "build/icon.png"
+    },
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "resources",
+        "to": "resources"
+      }
+    ]
+  },
+  "dependencies": {
+    "adm-zip": "0.5.16",
+    "diff": "5.2.0",
+    "sql.js": "1.11.0"
+  }
+}

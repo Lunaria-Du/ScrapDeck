@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:">
+  <title>ScrapDeck</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Barre du haut : nom de l'appli (pas un menu du jeu) et état de la connexion -->
+  <header class="topbar">
+    <div class="brand">
+      <!-- Même dessin que app/build/icon.svg -->
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="logo-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8c537"/><stop offset="1" stop-color="#ec7d10"/></linearGradient>
+          <mask id="logo-jaw" maskUnits="userSpaceOnUse" x="-200" y="-200" width="400" height="400">
+            <rect x="-200" y="-200" width="400" height="400" fill="#fff"/>
+            <polygon points="27,0 19.5,-13 4.5,-13 -3,0 4.5,13 19.5,13" fill="#000"/>
+            <polygon points="12,-13 60,-34 60,34 12,13" fill="#000"/>
+          </mask>
+          <clipPath id="logo-round"><circle cx="50" cy="50" r="46"/></clipPath>
+        </defs>
+        <circle cx="50" cy="50" r="46" fill="url(#logo-bg)"/>
+        <g clip-path="url(#logo-round)"><g transform="translate(54 46) rotate(-40) scale(1.05)" fill="#3d3d3d">
+          <g mask="url(#logo-jaw)"><circle cx="8" cy="0" r="27"/><rect x="-90" y="-11" width="96" height="22" rx="8"/></g>
+        </g></g>
+      </svg>
+      <div>
+        <div class="brand-name">Scrap<b>Deck</b></div>
+        <div class="brand-sub">Companion toolkit for Scrap Mechanic</div>
+      </div>
+    </div>
+    <div class="status" id="status">
+      <span class="dot"></span>
+      <div>
+        <div class="status-title" id="status-title">Starting…</div>
+        <div class="status-detail" id="status-detail"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame">
+    <nav class="tabs">
+      <button class="nav active" data-screen="toolkit">Toolkit</button>
+      <button class="nav" data-screen="items">Items</button>
+      <button class="nav" data-screen="materials">Materials</button>
+      <button class="nav" data-screen="blueprints">Blueprints</button>
+      <button class="nav" data-screen="players">Players</button>
+      <button class="nav" data-screen="positions">Positions</button>
+      <button class="nav" data-screen="achievements">Achievements</button>
+      <button class="nav" data-screen="mods">Mods</button>
+      <button class="nav" data-screen="settings">Settings</button>
+      <button class="nav" data-screen="log">Log</button>
+    </nav>
+    <div class="screens">
+    <div id="install-banner" hidden>
+      <div class="grow"><strong id="install-banner-title"></strong><small id="install-banner-text"></small></div>
+      <button id="install-banner-go" class="run-always">Install</button>
+      <button id="install-banner-later" class="ghost">Later</button>
+    </div>
+    <div id="role-banner" hidden>
+      <div class="grow"><strong id="role-banner-title"></strong><small id="role-banner-text"></small></div>
+    </div>
+    <section class="screen active" id="screen-toolkit">
+      <header class="toolkit-head"><p id="toolkit-note"></p>
+        <input id="toolkit-search" type="search" placeholder="Search a function…" spellcheck="false" autocomplete="off"></header>
+      <div id="features"></div>
+      <p id="toolkit-empty" class="note" hidden>No function matches.</p>
+    </section>
+
+    <section class="screen" id="screen-items">
+      <header><p>Search an item and give it to yourself. <span id="item-count"></span></p></header>
+      <div class="panel">
+        <div class="row give-row">
+          <input id="item-name" type="text" placeholder="Item name, e.g. component" spellcheck="false" autocomplete="off">
+          <input id="item-quantity" type="number" min="1" max="100000" value="1">
+          <button id="item-give" class="run" disabled>Give</button>
+        </div>
+      </div>
+      <p id="item-message" class="note"></p>
+      <div id="item-list" class="chips"></div>
+    </section>
+
+    <section class="screen" id="screen-settings">
+            <div class="panel">
+        <label class="row">
+          <div><strong>Demo mode</strong><small>Use a fake game, to try the interface without Scrap Mechanic.</small></div>
+          <input type="checkbox" id="demo-toggle" class="switch">
+        </label>
+        <div class="row"><div><strong>Game connection</strong><small id="info-address"></small></div></div>
+        <div class="row"><div><strong>Versions</strong><small id="info-versions"></small></div></div>
+        <div class="row">
+          <div><strong>Game folder</strong><small id="info-game"></small></div>
+          <button id="choose-game" class="ghost">Choose…</button>
+        </div>
+        <div class="row">
+          <div><strong>Local database</strong><small id="info-db"></small></div>
+          <button id="open-data" class="ghost">Open folder</button>
+        </div>
+      </div>
+      <div class="panel" id="install-panel">
+        <div class="row">
+          <div class="grow"><strong>Game files</strong>
+            <small id="install-loader"></small>
+            <small id="install-connector"></small>
+            <small id="install-message"></small>
+          </div>
+          <div class="buttons">
+            <button id="install-go" class="ghost">Install / update</button>
+            <button id="install-check" class="ghost">Check again</button>
+            <button id="install-remove" class="ghost">Remove</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="backup-panel">
+        <label class="row">
+          <div><strong>Automatic save backup</strong><small>When a world loads, ScrapDeck copies its save file into its own folder (not the game's Save folder, which goes to Steam Cloud). At most one copy per world every 30 minutes.</small></div>
+          <input type="checkbox" id="backup-auto" class="switch">
+        </label>
+        <div class="row">
+          <div><strong>Copies kept per world</strong><small>The oldest ones are deleted. A big survival world can weigh 60 MB.</small></div>
+          <input id="backup-keep" type="number" min="1" max="50" value="5">
+        </div>
+        <div class="row">
+          <div class="grow"><strong>Latest copies</strong><small>Restore puts a copy back in place of the world (game closed); the current state is kept as another copy first.</small>
+            <ul id="backup-list"></ul>
+          </div>
+          <div class="buttons"><button id="backup-now" class="ghost">Back up now</button><button id="backup-open" class="ghost">Open folder</button></div>
+        </div>
+      </div>
+      <div class="panel ai-only" id="ai-panel">
+        <label class="row">
+          <div><strong>AI diagnosis</strong><small>When something goes wrong, an AI (Google Gemini) reads the logs and explains the problem. Only logs are sent, with your user name and Steam ID removed.</small></div>
+          <input type="checkbox" id="ai-enabled" class="switch">
+        </label>
+        <label class="row">
+          <div><strong>Automatic</strong><small>Run a diagnosis by itself when an error appears in the connector log, or when the game runs but ScrapDeck cannot connect. At most once every 10 minutes.</small></div>
+          <input type="checkbox" id="ai-auto" class="switch">
+        </label>
+        <div class="row">
+          <div class="grow"><strong>Gemini API key</strong><small id="ai-key-state"></small><small id="ai-key-test-result"></small>
+            <div class="inline-form">
+              <input id="ai-key" type="password" placeholder="Paste a key from Google AI Studio" spellcheck="false" autocomplete="off">
+              <button id="ai-key-save" class="ghost">Save</button>
+              <button id="ai-key-test" class="ghost">Test</button>
+              <button id="ai-key-clear" class="ghost">Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="grow"><strong>Model</strong><small>Leave empty: ScrapDeck tries the available Gemini Flash models one by one (newest first) and skips busy ones.</small>
+            <div class="inline-form">
+              <input id="ai-model" type="text" placeholder="automatic" spellcheck="false" autocomplete="off">
+              <button id="ai-model-save" class="ghost">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="hotkey-panel">
+        <div class="row">
+          <div><strong>Hotkeys</strong><small>Set them on the Toolkit screen: click the key button of a feature, then press a key or a combination (Ctrl, Shift, Alt). Escape cancels, right-click removes. Side and middle mouse buttons work too.</small><small>Hotkeys work while the game is focused and ScrapDeck is running. A plain letter also fires while you type in the chat: prefer F-keys or combinations.</small></div>
+          <button id="hotkeys-clear" class="ghost">Remove all</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-positions">
+      <header><p>Save places and teleport back to them, in any world save.</p></header>
+      <div class="panel">
+        <div class="row give-row">
+          <input id="position-name" type="text" placeholder="Name, e.g. Base" maxlength="60" spellcheck="false" autocomplete="off">
+          <button id="position-save" class="run" disabled>Save current position</button>
+        </div>
+      </div>
+      <p id="position-message" class="note"></p>
+      <div id="position-list" class="list"></div>
+      <h2 class="section-title">Known places <button id="places-refresh" class="ghost small">Refresh</button></h2>
+      <p id="places-message" class="note">Load a world and click Refresh: warehouses, Growlabs and beacons of the main world.</p>
+      <div id="places-list" class="list"></div>
+    </section>
+
+    <section class="screen" id="screen-materials">
+      <header><p>Lists of items to gather before building something. While a world is loaded, ScrapDeck counts what you carry and what is in the chest (or any container) you look at or have open.</p></header>
+      <div class="mods-actions mat-bar">
+        <div id="mat-tabs" class="chips mat-tabs"></div>
+        <input id="mat-new-name" type="text" placeholder="New list name" maxlength="60" spellcheck="false" autocomplete="off">
+        <button id="mat-new" class="ghost no-world">New list</button>
+      </div>
+      <div id="mat-detail" hidden>
+        <div class="panel mat-head">
+          <input id="mat-name" type="text" maxlength="60" spellcheck="false" autocomplete="off" title="List name (click to rename)">
+          <span id="mat-summary" class="ach-summary"></span>
+          <button id="mat-give" class="run" title="Give yourself what is missing (items not checked)">Give missing</button>
+          <button id="mat-uncheck" class="ghost no-world">Uncheck all</button>
+          <button id="mat-delete" class="ghost no-world">Delete list</button>
+        </div>
+        <div class="panel">
+          <div class="row give-row">
+            <input id="mat-item" type="text" placeholder="Add an item, e.g. metal block" spellcheck="false" autocomplete="off">
+            <input id="mat-qty" type="number" min="1" max="100000" value="1">
+            <button id="mat-add" class="run">Add</button>
+          </div>
+          <div id="mat-chips" class="chips"></div>
+        </div>
+        <p id="mat-message" class="note"></p>
+        <div id="mat-items" class="list"></div>
+      </div>
+      <p id="mat-empty" class="note">No list yet: type a name and click New list.</p>
+    </section>
+
+    <section class="screen" id="screen-blueprints">
+      <header><p>Your saved creations. Rename them, set them aside, turn one into a materials list, or spawn it straight on your Lift in game.</p></header>
+      <div class="mods-actions">
+        <input id="bp-search" type="text" placeholder="Search a blueprint" spellcheck="false" autocomplete="off">
+        <select id="bp-source" class="no-world">
+          <option value="all">All</option>
+          <option value="mine">My blueprints</option>
+          <option value="workshop">Workshop</option>
+        </select>
+        <span id="bp-summary" class="ach-summary"></span>
+        <button id="bp-refresh" class="ghost no-world">Refresh</button>
+      </div>
+      <p id="bp-message" class="note"></p>
+      <div id="bp-grid" class="bp-grid"></div>
+      <h2 class="section-title" id="bp-trash-title" hidden>Set aside</h2>
+      <div id="bp-trash" class="list"></div>
+    </section>
+
+    <section class="screen" id="screen-achievements">
+      <header><p>Your Steam achievements for Scrap Mechanic, read and changed directly through Steam. Works as soon as the game is running, even in the main menu.</p></header>
+      <div class="card ach-patch">
+        <div class="text">
+          <div class="name">Achievements with modded files</div>
+          <div class="hint" id="ach-patch-hint">With file mods installed, the game stops counting achievements. Turn this on to count them again (remembered between launches).</div>
+        </div>
+        <input type="checkbox" id="ach-patch" class="switch run no-world">
+      </div>
+      <div class="mods-actions">
+        <span id="ach-summary" class="ach-summary"></span>
+        <select id="ach-filter" class="no-world">
+          <option value="all">All</option>
+          <option value="locked">Locked</option>
+          <option value="unlocked">Unlocked</option>
+        </select>
+        <button id="ach-refresh" class="ghost">Refresh</button>
+      </div>
+      <p id="ach-message" class="note"></p>
+      <div id="ach-list" class="list"></div>
+    </section>
+
+    <section class="screen" id="screen-players">
+      <header><p id="players-intro">Players in your game. Only you, the host, need ScrapDeck: the others have nothing to install. A player who has ScrapDeck too can use it on your game if you allow it.</p></header>
+      <div class="mods-actions">
+        <button id="players-regroup" class="run" title="Bring every other player next to you">Regroup</button>
+        <button id="players-refresh" class="ghost">Refresh</button>
+      </div>
+      <p id="players-message" class="note"></p>
+      <div id="players-list" class="list"></div>
+    </section>
+
+    <section class="screen" id="screen-mods">
+      <header><p>Mods that change game files. ScrapDeck keeps a copy of every original file and puts your mods back after a game update.</p></header>
+      <div class="mods-actions">
+        <button id="mods-import" class="run-always">Import mod…</button>
+        <button id="mods-install-all" class="run no-world">Install all</button>
+        <button id="mods-uninstall-all" class="ghost">Uninstall all</button>
+        <button id="mods-refresh" class="ghost">Check again</button>
+        <button id="mods-verify" class="ghost" title="Steam puts back the original game files (Verify integrity of game files). Use it when mods were installed without ScrapDeck, then click Reinstall">Verify game files</button>
+        <button id="mods-export-pack" class="ghost" title="All your mods in one zip: another ScrapDeck user imports and installs them at once">Export all…</button>
+      </div>
+      <p id="mods-message" class="note"></p>
+      <div id="mods-list" class="list"></div>
+
+      <h2 class="section-title">Multiplayer check</h2>
+      <div class="panel">
+        <div class="row">
+          <div>
+            <strong>Mods fingerprint: <span id="mods-fingerprint" class="fingerprint">—</span></strong>
+            <small id="mods-fingerprint-detail">Same fingerprint as the other player = same game files: joining will work. Compare reports to see what differs.</small>
+          </div>
+          <div class="row-buttons">
+            <button id="mods-fingerprint-go" class="run no-world">Compute</button>
+            <button id="mods-report-save" class="ghost">Export report…</button>
+            <button id="mods-compare" class="ghost">Compare with a report…</button>
+          </div>
+        </div>
+      </div>
+      <div id="mods-compare-result"></div>
+    </section>
+
+    <section class="screen" id="screen-log">
+      <header><p>What ScrapDeck did, newest first.</p><button id="log-clear" class="ghost">Clear</button></header>
+      <div class="panel ai-only" id="diagnosis">
+        <div class="row">
+          <div class="grow">
+            <strong>AI diagnosis</strong>
+            <small id="diagnosis-meta">No diagnosis yet.</small>
+            <div id="diagnosis-body"></div>
+          </div>
+          <button id="diagnose" class="run">Diagnose now</button>
+        </div>
+      </div>
+      <ul id="log"></ul>
+    </section>
+    </div>
+  </main>
+
+  <!-- Fenêtre qui pousse fortement à installer / mettre à jour le connecteur, sans l'imposer -->
+  <div id="install-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="modal-icon"><span>!</span></div>
+      <h2 id="install-modal-title"></h2>
+      <p id="install-modal-text"></p>
+      <ul id="install-modal-risks"></ul>
+      <p id="install-modal-hint" class="modal-hint"></p>
+      <div class="modal-buttons">
+        <button id="install-modal-later" class="ghost">Later</button>
+        <button id="install-modal-go" class="run-always big"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fenêtre affichée quand Steam a mis le jeu à jour -->
+  <div id="update-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+      <div class="modal-icon"><span>!</span></div>
+      <h2 id="update-modal-title">Scrap Mechanic was updated</h2>
+      <p id="update-modal-text"></p>
+      <ul>
+        <li>Mods installed by changing game files are probably gone: reinstall them.</li>
+        <li>The ScrapDeck connector may need to be installed again.</li>
+        <li>Your worlds and ScrapDeck settings are not touched.</li>
+      </ul>
+      <div class="modal-buttons">
+        <button id="update-modal-ok" class="ghost">Got it</button>
+        <button id="update-modal-mods" class="run no-world" hidden>Reinstall mods</button>
+        <button id="update-modal-check" class="run-always big">Check connector</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import d'un mod : ce que ScrapDeck a compris, avant de l'ajouter -->
+  <div id="guest-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="guest-modal-title">
+      <div class="modal-icon"><span>?</span></div>
+      <h2 id="guest-modal-title"></h2>
+      <p id="guest-modal-text"></p>
+      <ul>
+        <li><strong>Self only</strong>: heal, revive, death bags, give items to themselves, positions and teleports, no clip, Lift tools.</li>
+        <li><strong>Everything</strong>: also kill, spawn, activate objects, destructibility and bulk paint.</li>
+      </ul>
+      <p class="modal-hint">Game settings (invulnerability, raids, Seeker Bot, recipes…) always stay yours. Their own screen settings (full bright, fog, render distance) are always theirs. You can change your answer later in Players.</p>
+      <div class="modal-buttons">
+        <button id="guest-modal-block" class="ghost">Block</button>
+        <button id="guest-modal-self" class="run-always">Self only</button>
+        <button id="guest-modal-all" class="run-always big">Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bp-modal" class="modal-backdrop" hidden>
+    <div class="modal modal-wide bp-modal" role="dialog" aria-modal="true" aria-labelledby="bp-modal-name">
+      <div class="bp-modal-top">
+        <div class="bp-icon-box">
+          <img id="bp-modal-icon" alt="">
+          <button id="bp-modal-icon-set" class="ghost small" title="Pick any image (PNG, JPG…): it is fitted into a square">Change image…</button>
+          <button id="bp-modal-icon-reset" class="ghost small">Original image</button>
+        </div>
+        <div class="bp-modal-fields">
+          <input id="bp-modal-name" type="text" maxlength="80" spellcheck="false" autocomplete="off">
+          <textarea id="bp-modal-desc" rows="3" maxlength="4000" placeholder="Description"></textarea>
+          <small id="bp-modal-meta"></small>
+        </div>
+      </div>
+      <p id="bp-modal-counts" class="modal-hint"></p>
+      <div id="bp-modal-items" class="chips bp-items"></div>
+      <p id="bp-modal-message" class="modal-hint"></p>
+      <div class="modal-buttons bp-buttons">
+        <button id="bp-modal-trash" class="ghost">Set aside</button>
+        <button id="bp-modal-list" class="ghost">Make materials list</button>
+        <select id="bp-modal-axis" title="Mirror along this axis of the creation">
+          <option value="0">Mirror X</option><option value="1">Mirror Y</option><option value="2">Mirror Z</option>
+        </select>
+        <button id="bp-modal-mirror" class="ghost" title="Work in progress. Save a mirrored copy as a new blueprint (the original stays). Some parts may come out turned the wrong way.">Mirrored copy<span class="badge-wip">WIP</span></button>
+        <select id="bp-modal-rotation" title="Rotation on the Lift">
+          <option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option>
+        </select>
+        <button id="bp-modal-spawn" class="run" title="Work in progress. Aim at the ground (or at your Lift) in game, then click">Spawn on Lift<span class="badge-wip">WIP</span></button>
+        <button id="bp-modal-save" class="run-always">Save</button>
+        <button id="bp-modal-close" class="ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mod-modal" class="modal-backdrop" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">
+      <h2 id="mod-modal-title">Import mod</h2>
+      <p id="mod-modal-kind"></p>
+      <label class="mod-name">Name <input id="mod-modal-name" type="text" maxlength="60" spellcheck="false" autocomplete="off"></label>
+      <div id="mod-modal-files" class="mod-files"></div>
+      <ul id="mod-modal-warnings" hidden></ul>
+      <label id="mod-modal-replace-row" class="mod-replace" hidden><input id="mod-modal-replace" type="checkbox"> <span></span></label>
+      <p id="mod-modal-dup" class="modal-hint"></p>
+      <div class="modal-buttons">
+        <button id="mod-modal-cancel" class="ghost">Cancel</button>
+        <button id="mod-modal-add" class="run no-world">Add</button>
+        <button id="mod-modal-add-install" class="run-always big">Add and install</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+  <script src="keys.js"></script>
+  <script src="features.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
