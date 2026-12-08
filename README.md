@@ -13,7 +13,7 @@
 ![Scrap Mechanic](https://img.shields.io/badge/game-Scrap%20Mechanic-e8a33d)
 ![Electron](https://img.shields.io/badge/app-Electron-47848F?logo=electron&logoColor=white)
 ![Lua](https://img.shields.io/badge/connector-C%2B%2B%20%2B%20Lua-2C2D72?logo=lua&logoColor=white)
-[![Written by Claude](https://img.shields.io/badge/written%20by-Claude%20%28AI%29-D97757?logo=claude&logoColor=white)](#about-ai)
+[![Written with Claude](https://img.shields.io/badge/written%20by-Claude%20%28AI%29-D97757?logo=claude&logoColor=white)](#about-ai)
 
 **A companion toolkit for Scrap Mechanic, for Linux and Windows.**
 
