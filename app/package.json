@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "adm-zip": "0.5.16",
-    "diff": "5.2.0",
+    "diff": "5.2.2",
     "sql.js": "1.11.0"
   }
 }
