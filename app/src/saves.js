@@ -57,7 +57,11 @@ function copyStable(from, to) {
 }
 
 // Fait une copie de la partie ouverte. Renvoie { ok, text, saveName, file, size }
-function backupLoadedSave({ gameDir, backupDir, keep }) {
+// automatic : copie automatique (nom <partie>_<date>.db) ; sinon copie manuelle (<partie>_manual_<date>.db).
+// Seules les copies automatiques sont supprimées quand il y en a plus que "keep" (24/11 : avant, une copie
+// automatique pouvait effacer une copie faite avec « Back up now »). keepFiles : les copies manuelles
+// d'avant ce changement (même nom que les automatiques), retrouvées dans la base.
+function backupLoadedSave({ gameDir, backupDir, keep, automatic = true, keepFiles = new Set() }) {
   const save = gameDir && loadedSaveFromLog(gameDir);
   if (!save) return { ok: false, text: 'Cannot find which world is loaded (game log)' };
   if (!fs.existsSync(save)) return { ok: false, text: `Save file not found: ${path.basename(save)}` };
@@ -65,7 +69,7 @@ function backupLoadedSave({ gameDir, backupDir, keep }) {
   const saveName = path.basename(save, '.db');
   const folder = path.join(backupDir, safeName(saveName));
   fs.mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, `${safeName(saveName)}_${stamp()}.db`);
+  const file = path.join(folder, `${safeName(saveName)}_${automatic ? '' : 'manual_'}${stamp()}.db`);
   let size;
   try {
     size = copyStable(save, file);
@@ -74,8 +78,11 @@ function backupLoadedSave({ gameDir, backupDir, keep }) {
     return { ok: false, text: `Backup failed: ${error.message}` };
   }
 
-  // On ne garde que les "keep" copies les plus récentes de cette partie
-  const old = fs.readdirSync(folder).filter((f) => f.endsWith('.db')).sort().reverse().slice(keep);
+  // On ne garde que les "keep" copies automatiques les plus récentes de cette partie
+  const prefix = `${safeName(saveName)}_`;
+  const isAutomatic = (f) => f.startsWith(prefix) && f.endsWith('.db') && /^\d{4}-\d{2}-\d{2}_/.test(f.slice(prefix.length))
+    && !keepFiles.has(path.join(folder, f));
+  const old = fs.readdirSync(folder).filter(isAutomatic).sort().reverse().slice(keep);
   for (const name of old) {
     try { fs.unlinkSync(path.join(folder, name)); } catch (ignored) { /* rien */ }
   }
@@ -106,4 +113,14 @@ function restoreBackup({ gameDir, backupDir, file, saveName }) {
   return { ok: true, text: `Restored "${saveName}" (${mb} MB); the previous state was kept as a copy`, safety: { saveName, file: safety, size } };
 }
 
-module.exports = { backupLoadedSave, loadedSaveFromLog, restoreBackup };
+// Supprime une copie du disque (renvoie { ok, text })
+function deleteBackup(file) {
+  try {
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+  } catch (error) {
+    return { ok: false, text: `Could not delete the copy: ${error.message}` };
+  }
+  return { ok: true, text: `Deleted the copy ${path.basename(file)}` };
+}
+
+module.exports = { backupLoadedSave, loadedSaveFromLog, restoreBackup, deleteBackup };

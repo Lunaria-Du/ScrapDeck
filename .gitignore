@@ -7,6 +7,7 @@ connector/build/
 
 # The connector copied into the app by the build (it is rebuilt from connector/)
 app/resources/connector/
+app/resources/CHANGELOG.md
 
 # --- Local data, logs and secrets
 *.db

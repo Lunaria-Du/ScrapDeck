@@ -3,14 +3,14 @@
 -- Le Prospector du jeu (Survival/Scripts/game/interactables/Prospector.lua) lave un Residue Ore en 40 à 60 s
 -- (1600 à 2400 ticks, tirés au hasard) et boit 1 eau toutes les 2,4 s (96 ticks) tant qu'il a du minerai :
 -- environ 20 eaux pour un minerai seul. Allumé :
---  - chaque minerai est lavé en 20 s (800 ticks) au plus ;
---  - 1 eau dure 4 s au lieu de 2,4 s, soit 5 eaux pour un minerai seul (moins s'il y en a plusieurs).
+--  - chaque minerai est lavé en 15 s (600 ticks) au plus (20 s avant le 24/11) ;
+--  - 1 eau dure 4 s au lieu de 2,4 s, soit 4 eaux pour un minerai seul (moins s'il y en a plusieurs).
 -- Comment : on enveloppe Prospector.server_onFixedUpdate (méthode de la classe, vue par tous les Prospectors).
 -- Juste après chaque tick du jeu, on raccourcit les lavages en cours et on allonge l'eau qui vient d'être bue.
 -- Limite : quand personne n'est près du Prospector, le jeu le fait tourner autrement (sans script) : là,
 -- il garde sa vitesse normale.
 
-local WASH_TICKS = 20 * 40      -- 20 s par minerai
+local WASH_TICKS = 15 * 40      -- 15 s par minerai
 local EXTRA_WATER_TICKS = 64    -- 96 + 64 = 160 ticks (4 s) par eau
 
 local on = false
@@ -78,7 +78,7 @@ end )
 SD.toggle( {
 	name = "/prospector",
 	label = "Easy Prospector",
-	help = "Toggle faster Prospectors: 20 s per ore, much less water",
+	help = "Toggle faster Prospectors: 15 s per ore, much less water",
 	get = function()
 		return on
 	end,

@@ -8,13 +8,14 @@ const { Connector, HOST, PORT } = require('./connector');
 const { DemoConnector } = require('./demo');
 const { Store } = require('./db');
 const { findGameDir, isGameDir } = require('./gamedir');
-const { backupLoadedSave, loadedSaveFromLog, restoreBackup } = require('./saves');
+const { backupLoadedSave, loadedSaveFromLog, restoreBackup, deleteBackup } = require('./saves');
 const { Blueprints } = require('./blueprints');
 const installer = require('./install');
 const gameItems = require('./items');
 const crypto = require('crypto');
 const { checkGameUpdate, acknowledgeGameUpdate, readBuild } = require('./gameupdate');
 const { ModManager } = require('./mods');
+const changelog = require('./changelog');
 
 // Module IA détachable : s'il est absent (dossier src/ai supprimé), l'application marche sans
 let ai = null;
@@ -74,8 +75,42 @@ const resourcesDir = () => (app.isPackaged
   : path.join(__dirname, '..', 'resources'));
 
 function installCheck() {
-  return installer.check(gameDir(), resourcesDir());
+  const state = installer.check(gameDir(), resourcesDir());
+  // Le connecteur du jeu est celui de cette version : on le retient, pour le « What's new » de la
+  // prochaine mise à jour (les versions plus récentes que celle-ci)
+  if (store && state.connector === 'ok' && store.getSetting('connector_app_version') !== app.getVersion()) {
+    store.setSetting('connector_app_version', app.getVersion());
+  }
+  return state;
 }
+
+// ---------------------------------------------------------------- Journal des changements, nouvelles versions
+let releaseCheck = null;   // une seule demande à GitHub par lancement
+ipcMain.handle('changelog', (_event, which) => {
+  const entries = changelog.readChangelog(resourcesDir());
+  const since = which === 'connector' ? store.getSetting('connector_app_version') : null;
+  return {
+    appVersion: app.getVersion(),
+    since,
+    entries: which === 'connector' ? changelog.entriesSince(entries, since, app.getVersion())
+      : entries.filter((e) => changelog.compareVersions(e.version, app.getVersion()) <= 0),
+  };
+});
+ipcMain.handle('app-update-check', () => {
+  if (demo || store.getSetting('update_check', '1') === '0') return null;
+  if (!releaseCheck) {
+    releaseCheck = changelog.latestRelease().then((release) => {
+      if (!release || changelog.compareVersions(release.version, app.getVersion()) <= 0) return null;
+      store.addLog('New version', `ScrapDeck ${release.version} is available (you have ${app.getVersion()})`, true);
+      return { ...release, current: app.getVersion(), lines: changelog.releaseLines(release.notes) };
+    });
+  }
+  return releaseCheck;
+});
+ipcMain.handle('open-release', (_event, url) => {
+  const target = String(url || '');
+  return shell.openExternal(target.startsWith(`${changelog.RELEASES_URL}/`) ? target : changelog.RELEASES_URL);
+});
 
 // ---------------------------------------------------------------- Copies de sauvegarde
 const BACKUP_MIN_GAP_MINUTES = 30;   // pas deux copies automatiques de la même partie en 30 min
@@ -83,7 +118,8 @@ const backupDir = () => path.join(dataDir(), 'backups');
 const backupKeep = () => Math.max(1, Math.min(50, parseInt(store.getSetting('backup_keep', '5'), 10) || 5));
 
 function backupNow(automatic) {
-  const result = backupLoadedSave({ gameDir: gameDir(), backupDir: backupDir(), keep: backupKeep() });
+  const result = backupLoadedSave({ gameDir: gameDir(), backupDir: backupDir(), keep: backupKeep(),
+    automatic, keepFiles: store.manualBackupFiles() });
   if (result.ok) store.addBackup({ ...result, automatic });
   store.addLog(automatic ? 'Automatic backup' : 'Backup', result.text, result.ok);
   sendToWindow('backup-done', result);
@@ -740,7 +776,7 @@ ipcMain.handle('mods-compare', async () => {
 });
 
 // Réglages simples gardés dans la base (seulement certaines clés)
-const SETTING_KEYS = /^(toggle_[a-z0-9_]+|backup_auto|backup_keep|tab_order)$/;
+const SETTING_KEYS = /^(toggle_[a-z0-9_]+|backup_auto|backup_keep|tab_order|update_check)$/;
 ipcMain.handle('setting-get', (_event, key) => (SETTING_KEYS.test(key) ? store.getSetting(key) : null));
 ipcMain.handle('setting-set', (_event, key, value) => {
   if (SETTING_KEYS.test(key)) store.setSetting(key, String(value).slice(0, key === 'tab_order' ? 200 : 20));
@@ -757,7 +793,16 @@ ipcMain.handle('install-remove', () => {
   store.addLog('Uninstall', result.text, result.ok);
   return { ...result, state: installCheck() };
 });
-ipcMain.handle('backups-list', () => store.listBackups(10));
+ipcMain.handle('backups-list', () => store.listBackups(30));
+// Supprimer une copie (fichier et ligne de la base)
+ipcMain.handle('backup-delete', (_event, id) => {
+  const backup = store.listBackups(1000).find((b) => b.id === Number(id));
+  if (!backup) return { ok: false, text: 'Unknown copy' };
+  const result = deleteBackup(backup.file);
+  if (result.ok) store.deleteBackup(backup.id);
+  store.addLog('Delete backup', result.text, result.ok);
+  return result;
+});
 // Remettre une copie (jeu fermé) : la partie actuelle est d'abord copiée elle aussi (ligne « manual »)
 ipcMain.handle('backup-restore', (_event, id) => {
   if (demo) return { ok: false, text: 'Not in demo mode' };

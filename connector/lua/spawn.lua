@@ -6,6 +6,13 @@
 local MAX_UNITS = 10
 local SPAWN_DISTANCE = 10
 
+-- Unités absentes de la liste du /spawn du jeu (g_unitSpawnNames)
+-- Bébé Woc : sans « playerToFollow », le jeu le traite comme un bébé Woc sauvage (comme ceux posés
+-- dans le monde) ; le compagnon du joueur reste celui du sifflet (BabyWocManager)
+local EXTRA_UNITS = {
+	babywoc = "4895b33a-ce8f-43d0-8c59-e406d37d8d6b",
+}
+
 function SD.Game.cl_sd_spawnAim( self, params )
 	local player = sm.localPlayer.getPlayer()
 	local character = player and player.character
@@ -59,6 +66,9 @@ SD.simple( {
 	run = function( game, args, player )
 		local name = tostring( args[1] or "" )
 		local uuid = g_unitSpawnNames and g_unitSpawnNames[name]
+		if not uuid and EXTRA_UNITS[name] then
+			uuid = sm.uuid.new( EXTRA_UNITS[name] )
+		end
 		if not uuid then
 			return "#ff5555Unknown unit: " .. name
 		end

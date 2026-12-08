@@ -68,6 +68,24 @@ jobs:
           name: connector
           path: connector
 
+      # The notes of the release: this version's section of CHANGELOG.md
+      - uses: actions/checkout@v7
+        with:
+          path: source
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - name: Release notes
+        run: |
+          awk -v v="$VERSION" '
+            /^## / { inside = ($2 == v || $2 == "v" v); next }
+            inside && !/^<!--/ { print }
+          ' source/CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::warning::CHANGELOG.md has no section for $VERSION"
+            echo "No notes for this version." > release-notes.md
+          fi
+          cat release-notes.md
+
       # The connector alone, for people who want to install it by hand
       - name: Connector zip
         run: |
@@ -99,5 +117,6 @@ jobs:
           name: ScrapDeck ${{ env.VERSION }}
           draft: false
           prerelease: ${{ contains(env.VERSION, '-') }}
-          generate_release_notes: true
+          body_path: release-notes.md
+          generate_release_notes: true   # adds the "Full Changelog" link under our notes
           files: release/*

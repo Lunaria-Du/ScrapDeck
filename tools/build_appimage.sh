@@ -18,6 +18,8 @@ mkdir -p "$RES/lua"
 cp "$ROOT/connector/build/ScrapDeck.dll" "$RES/"
 cp "$ROOT"/connector/lua/*.lua "$RES/lua/"
 echo "Connector bundled: ScrapDeck.dll + $(ls "$RES/lua" | wc -l) Lua files"
+# Le journal des changements, affiché par l'application (« What's new »)
+cp "$ROOT/CHANGELOG.md" "$ROOT/app/resources/CHANGELOG.md"
 [ -f "$ROOT/app/resources/loader/vcruntime140_1.dll" ] || echo "Warning: no mod loader in app/resources/loader"
 
 # 2. L'application

@@ -115,7 +115,7 @@ least "Self only"), **Everything** (if you allow "Everything"), or **Host only**
 |---|---|---|---|
 | Kill target | The creature you aim at (150 m): **kill** (it really dies: loot and parts) or **delete** (it just disappears; the only way for the Baby Woc). | You only | Everything |
 | Kill around | Same for every creature within 15, 50 or 200 m, except the Wocs. | You only | Everything |
-| Unit spawner | Spawns a bot or animal where you look (10 m): totebots, haybots, tapebots, Farmbot, Trashbot, cablebot, minerbot, seedbot, lootbot, worm, Woc… | You only | Everything |
+| Unit spawner | Spawns a bot or animal where you look (10 m): totebots, haybots, tapebots, Farmbot, Trashbot, cablebot, minerbot, seedbot, lootbot, worm, Woc, baby Woc… | You only | Everything |
 
 #### Building
 
@@ -135,8 +135,9 @@ least "Self only"), **Everything** (if you allow "Everything"), or **Host only**
 
 | Feature | What it does | Scope | Guest |
 |---|---|---|---|
-| Super Hammer *(WIP)* | Your hammer digs every material in a 4.5 m ball a bit above where you aim (ore drops on the ground; bedrock needs *Destructible bedrock*), breaks ore deposits in one hit, and hits bots 5× harder and 3× farther. | You only | Self only |
-| Easy Prospector | Prospectors wash an ore in 20 s instead of 40–60 s and drink much less water (while a player is nearby). | All players | Host only |
+| Super Hammer *(WIP)* | Your hammer digs every material in a 4.5 m ball a bit above where you aim (ore drops on the ground; bedrock needs *Destructible bedrock*), breaks every ore and deposit in one hit (coralium, aurumite, quartz, lemonium, crystalium trees, Matrixium and Disconite deposits included), and hits bots 5× harder and 3× farther. | You only | Self only |
+| Mine compass *(WIP)* | In the mines, your compass shows the gems, the Mining hub stations, elevators and structures all the time, and Matrixium, Disconite, crystalium and coralium when you are near. | You only | Host only |
+| Easy Prospector | Prospectors wash an ore in 15 s instead of 40–60 s and drink much less water (while a player is nearby). | All players | Host only |
 | Destructible bedrock | Drills, the Super Hammer and the normal hammer dig every terrain, bedrock included. | All players | Host only |
 | Claygun material | Choose what the Claygun shoots: rock, rich ore, ore, bedrock… (depends on the world). | All players | Host only |
 | Ore Collector ingots | Ore Collectors also pick up the five kinds of ingots, to carry them easily. | All players | Host only |
@@ -147,6 +148,7 @@ These only change **your own screen**.
 
 | Feature | What it does | Scope | Guest |
 |---|---|---|---|
+| Surface compass *(WIP)* | Your compass shows the places around you (warehouses, ruins, camps, Growlabs, stations…), up to a distance you choose (300 m by default). | You only | Host only |
 | Full bright | No fog, full lighting. | You only | Always |
 | No fog | Removes the fog, keeps the normal lighting. | You only | Always |
 | Unlimited render distance | Draws the world up to its border (heavier). | You only | Always |
@@ -236,9 +238,12 @@ be compared to see which files differ.
 - **Connector**: install, update or remove it in the game (the game must be closed). ScrapDeck also
   warns you after a Steam update of the game.
 - **World backups**: when a world loads, its save is copied into ScrapDeck's own folder (not the
-  game's Save folder, which goes to Steam Cloud). You choose how many copies to keep, can make one
-  by hand, and **restore** one in a click (the current state is copied first).
+  game's Save folder, which goes to Steam Cloud). You choose how many automatic copies to keep, can
+  make one by hand (kept until you delete it), **restore** one in a click (the current state is
+  copied first) or delete one.
 - **AI log assistant** (optional): see [Log](#log).
+- **What's new**: the changelog ([CHANGELOG.md](CHANGELOG.md)), also shown when the connector needs
+  an update. ScrapDeck tells you when a newer version is out on GitHub (can be turned off).
 - **Demo mode**, the game folder, and your data folder.
 
 ### Log

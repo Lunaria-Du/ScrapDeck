@@ -61,7 +61,7 @@ window.FEATURES = [
     { scope: 'you', name: 'Unit spawner', hint: 'Where you look, 10 m max', guest: 'all', order: 'spawn', options: [
       'totebot', 'toteleaf', 'totered', 'toteyellow', 'toteblue', 'haybot', 'tapebot', 'redtapebot',
       'yellowtapebot', 'greentapebot', 'farmbot', 'trashbot', 'trashball', 'cablebot', 'minerbot',
-      'seedbot', 'lootbot', 'worm', 'woc' ] },
+      'seedbot', 'lootbot', 'worm', 'woc', 'babywoc' ] },
   ] },
   { category: 'Building', items: [
     { scope: 'you', name: 'Copy target object', hint: 'Part or block you aim at, into your inventory', guest: 'self', order: 'copy' },
@@ -78,14 +78,17 @@ window.FEATURES = [
     { scope: 'you', name: 'Custom paint swatch', hint: 'Your color in the last swatch of the Paint Tool (bottom right)', toggle: true, remember: true, guest: 'local', order: 'custompaint', color: true },
   ] },
   { category: 'Mining', items: [
-    { scope: 'you', name: 'Super Hammer', hint: 'Your hammer digs every material in a 4.5 m radius (ore drops on the ground) a bit above where you aim, breaks deposits in one hit, hits bots harder. Bedrock needs Destructible bedrock', toggle: true, guest: 'self', wip: 'Work in progress: the digging size and strength are still being tuned.', order: 'superhammer' },
-    { scope: 'all', name: 'Easy Prospector', hint: '20 s per ore and much less water (only near a player)', toggle: true, remember: true, order: 'prospector' },
+    { scope: 'you', name: 'Super Hammer', hint: 'Your hammer digs every material in a 4.5 m radius (ore drops on the ground) a bit above where you aim, breaks every ore and deposit in one hit (crystalium, Matrixium, Disconite included), hits bots harder. Bedrock needs Destructible bedrock', toggle: true, guest: 'self', wip: 'Work in progress: the digging size and strength are still being tuned.', order: 'superhammer' },
+    { scope: 'all', name: 'Easy Prospector', hint: '15 s per ore and much less water (only near a player)', toggle: true, remember: true, order: 'prospector' },
     { scope: 'all', name: 'Destructible bedrock', hint: 'Drills, Super Hammer and the normal hammer dig every terrain, bedrock included', toggle: true, remember: true, order: 'bedrock' },
     { scope: 'all', name: 'Claygun material', hint: 'What the Claygun shoots (depends on the world)', toggle: true, order: 'claygun',
       options: ['rock1', 'rock2', 'rock3', 'rich', 'ore1', 'ore2', 'bedrock'] },
     { scope: 'all', name: 'Ore Collector ingots', hint: 'Ore Collectors also pick up ingots', toggle: true, remember: true, order: 'orecollector' },
+    { scope: 'you', name: 'Mine compass', hint: 'On your compass in the mines: the gems, the Mining hub stations, elevators and structures all the time; Matrixium, Disconite, crystalium and coralium when you are near (host only)', toggle: true, remember: true, wip: 'New: icon positions still to be checked in game.', order: 'minecompass' },
   ] },
   { category: 'Display', items: [
+    { scope: 'you', name: 'Surface compass', hint: 'On your compass: the places around you (warehouses, ruins, camps, Growlabs, stations…), up to this distance in meters (host only)', toggle: true, remember: true, wip: 'New: still to be checked in game.', order: 'surfacecompass',
+      options: ['150', '300', '500', '1000'] },
     { scope: 'you', name: 'Full bright', hint: 'No fog, full lighting (your screen only)', toggle: true, remember: true, guest: 'free', order: 'fullbright' },
     { scope: 'you', name: 'No fog', hint: 'Remove the fog, keep the normal lighting (your screen only)', toggle: true, remember: true, guest: 'free', order: 'nofog' },
     { scope: 'you', name: 'Unlimited render distance', hint: 'Draw the world up to its border (your screen only, heavier)', toggle: true, remember: true, guest: 'free', order: 'renderdist' },

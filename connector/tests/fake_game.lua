@@ -164,6 +164,8 @@ if mode == "creative" then
 	network.sendToClient = function( _, _, name, data ) game[name]( game, data ) end
 	print( string.format( "%-20s -> %s", "spawn totebot 2", tostring( tick( "spawn totebot 2" ) ) ) )
 	tick()
+	print( string.format( "%-20s -> %s", "spawn babywoc", tostring( tick( "spawn babywoc" ) ) ) )
+	tick()
 end
 print( "settings: noclip_speeds=" .. tostring( settingsStore.noclip_speeds ) .. " (expected 10 40), speed_factor=" .. tostring( settingsStore.speed_factor ) .. " (expected 3)" )
 print( "noclip native calls: " .. noclipCalls .. " (expected: more than 1)" )
@@ -337,7 +339,7 @@ if mode == "survival" then
 	local pro = { sv = { saved = { waterTicks = 0, productionSlotsData = { { ticksLeft = 2000, originalTicks = 2000 }, { ticksLeft = 300, originalTicks = 1700 } } } },
 		sv_saveAndSync = Prospector.sv_saveAndSync }
 	Prospector.server_onFixedUpdate( pro )
-	print( string.format( "prospector: water %d (expected 160), slots %d/%d and %d/%d (expected 800/800 and 299/800), synced %s",
+	print( string.format( "prospector: water %d (expected 160), slots %d/%d and %d/%d (expected 600/600 and 299/600), synced %s",
 		pro.sv.saved.waterTicks, pro.sv.saved.productionSlotsData[1].ticksLeft, pro.sv.saved.productionSlotsData[1].originalTicks,
 		pro.sv.saved.productionSlotsData[2].ticksLeft, pro.sv.saved.productionSlotsData[2].originalTicks, tostring( pro.synced ) ) )
 	Prospector.server_onFixedUpdate( pro )
@@ -357,6 +359,17 @@ if mode == "survival" then
 	UndergroundWorldDrill1 = { server_onMelee = function() dug = "normal" end }
 	TotebotGreenUnit = { server_onMelee = function( self, pos, attacker, damage, power, dir ) hitBot = damage .. " " .. tostring( dir.x ) end }
 	MineableDeposit = { server_onMelee = function( self, pos, attacker, damage ) depositDamage = damage end }
+	-- Minerais du sous-sol (24/11)
+	local broken = {}
+	GenericDropHarvestable = { server_onMelee = function() broken[#broken + 1] = "coral normal" end,
+		sv_dropLootAndDestroy = function() broken[#broken + 1] = "coral" end }
+	QuartzHarvest = { server_onMelee = function() broken[#broken + 1] = "quartz normal" end,
+		sv_onHit = function( self, damage ) broken[#broken + 1] = "quartz " .. damage end }
+	BlowupHarvest = { server_onMelee = function() end, sv_onHit = function( self, damage ) broken[#broken + 1] = "piece " .. damage end }
+	Crystal = { sv_onHit = function( self, damage ) broken[#broken + 1] = "log " .. damage end }
+	CrystalHarvestable = { sv_onHit = function( self, damage, pos ) broken[#broken + 1] = "tree " .. damage .. " at " .. tostring( pos and pos.x ) end }
+	BlowupHarvestable = { server_onExplosion = function( self, center ) broken[#broken + 1] = "deposit exploded at " .. tostring( center and center.x ) end }
+	BlowupHarvestablePart = {}
 	MiningManager.Sv_GetVoxelMaterialItemUuid = function( world, i ) return i == 6 and "ORE" or nil end
 	MiningManager.Sv_GetVoxelMaterialChunkItemUuid = function( world, i, d ) return "CHUNK" end
 	local created = 0
@@ -378,11 +391,65 @@ if mode == "survival" then
 	TotebotGreenUnit.server_onMelee( {}, nil, host, 20, 1, sm.vec3.new( 1, 0, 0 ) )
 	MineableDeposit.server_onMelee( { data = { destructionTime = 2 } }, nil, host, 20 )
 	print( "superhammer bot: " .. tostring( hitBot ) .. " (expected 100 3), deposit damage " .. tostring( depositDamage ) .. " (expected > 57)" )
+	-- (dans le jeu, une instance voit les méthodes de sa classe : ici on les recopie)
+	local function instanceOf( class, fields )
+		for k, v in pairs( class ) do fields[k] = fields[k] or v end
+		return fields
+	end
+	GenericDropHarvestable.server_onMelee( instanceOf( GenericDropHarvestable, {} ), nil, host )
+	QuartzHarvest.server_onMelee( instanceOf( QuartzHarvest, { sv = { health = 100 } } ), nil, host )
+	BlowupHarvest.server_onMelee( instanceOf( BlowupHarvest, { sv = { health = 100 } } ), nil, host )
+	-- Arbre de cristalium et dépôt : reconnus par leur uuid quand le monde reçoit le coup
+	local sent, params = {}, 0
+	sm.event = sm.event or {}
+	sm.event.sendToHarvestable = function( target, name, data ) sent[#sent + 1] = name; target.class[name]( target.instance, data ) end
+	sm.event.sendToInteractable = function( target, name, data ) sent[#sent + 1] = name; target.class[name]( target.instance, data ) end
+	local piece = { interactable = { setParams = function( _, p ) if p.inheritedDamage == 100 then params = params + 1 end end }, setColor = function() end }
+	local pieceBody = { getShapes = function() return { piece, piece, piece } end }
+	sm.creation.importFromFile = function() return { pieceBody, pieceBody } end
+	sm.effect = sm.effect or {}; sm.effect.playEffect = function() end
+	sm.harvestable = sm.harvestable or {}; sm.harvestable.destroy = function() broken[#broken + 1] = "tree gone" end
+	local function harvestable( uuid, class, data )
+		local h = { fakeType = "Harvestable", uuid = uuid, worldPosition = sm.vec3.new( 0, 0, 0 ), worldRotation = setmetatable_real( {}, { __mul = function( _, v ) return v end } ),
+			getColor = function() return "c" end, destroy = function() broken[#broken + 1] = "deposit gone" end }
+		h.class = class
+		h.instance = instanceOf( class, { harvestable = h, health = 100, data = data } )
+		return h
+	end
+	UndergroundWorldDrill1.server_onMelee( drillWorld, sm.vec3.new( 1, 1, 1 ), host,
+		harvestable( "22b5db6c-d7d7-4635-8b9d-c700e282e41b", CrystalHarvestable, { blueprint = "x", offset = { x = 0, y = 0, z = 0 } } ) )
+	UndergroundWorldDrill1.server_onMelee( drillWorld, sm.vec3.new( 1, 1, 1 ), host,
+		harvestable( "e67ebc76-ac0f-474c-bdcb-580d1e15f3d5", BlowupHarvestable, { blowupHarvestable = { onExplosionBlueprint = "y" } } ) )
+	local logShape = { fakeType = "Shape", uuid = "6bcba46e-12d8-4771-b703-10733224f569" }
+	logShape.interactable = { class = Crystal, instance = instanceOf( Crystal, { sv = { health = 80 } } ) }
+	UndergroundWorldDrill1.server_onMelee( drillWorld, sm.vec3.new( 1, 1, 1 ), host, logShape )
+	print( "superhammer ores: " .. table.concat( broken, ", " ) .. " / events " .. table.concat( sent, " " ) )
+	print( "  (expected coral, quartz 100, piece 100, tree 100 at 1, deposit exploded at 1, log 80 / 3 sv_sd_hammer)" )
 	tick( "superhammer off" )
 	dug = nil
 	UndergroundWorldDrill1.server_onMelee( drillWorld, sm.vec3.new( 1, 1, 1 ), host, { fakeType = "VoxelTerrain" } )
 	print( "superhammer off: " .. tostring( dug ) .. " (expected normal)" )
 	type = realType
+
+	-- Boussole (24/11) : une Giga Gem dans une poche, une structure, un lieu de surface
+	do
+		local value = bit.bor( 1, bit.lshift( bit.bor( 1, bit.lshift( 2, 2 ), bit.lshift( 3, 4 ) ), 8 ) )
+		local cells = { tileList = { "GIGA", "DUNGEON" }, pockets = { [3] = { [2] = { value } } },
+			caves = { [0] = { [0] = { bit.bor( 2, bit.lshift( 1, 8 ) ) } } }, uid = {} }
+		local tiles = { GIGA = { path = "$SURVIVAL_DATA/Terrain/Tiles/underground/Pocket/pocket_tiny_gigagem_1x1x1.tile" },
+			DUNGEON = { path = "$SURVIVAL_DATA/Terrain/Tiles/underground/Drill1/Tunnelpocket/drill1_tunnelpocket_large_t1Dungeon_4x4x4.tile" } }
+		local marks = SD.compassScanMine( cells, tiles )
+		local out = {}
+		for _, m in ipairs( marks ) do out[#out + 1] = string.format( "%s %.1f,%.1f,%.1f", m.label, m.x, m.y, m.z ) end
+		table.sort( out )
+		print( "compass mine: " .. table.concat( out, " / " ) .. "  (expected Dungeon 32.0,32.0,48.0 / Giga Gem 149.5,234.3,53.1)" )
+		local surface = SD.compassScanSurface( { uid = { [1] = { [1] = "W", [2] = "W" }, [5] = { [5] = "R" } } },
+			{ W = { poiType = 112 }, R = { poiType = 117 } } )
+		out = {}
+		for _, m in ipairs( surface ) do out[#out + 1] = string.format( "%s %.0f,%.0f", m.label, m.x, m.y ) end
+		table.sort( out )
+		print( "compass surface: " .. table.concat( out, " / " ) .. "  (expected Ruin 352,352 / Warehouse 128,96)" )
+	end
 
 	STORAGE_CHANNEL_LOCATIONS, STORAGE_CHANNEL_PRECACHED_MARKERS = 37, 68
 	sm.storage.load = function( channel )

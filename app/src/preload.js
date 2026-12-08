@@ -65,6 +65,10 @@ contextBridge.exposeInMainWorld('scrapdeck', {
   installCheck: () => ipcRenderer.invoke('install-check'),
   installRun: () => ipcRenderer.invoke('install-run'),
   installRemove: () => ipcRenderer.invoke('install-remove'),
+  // Journal des changements ('connector' : depuis le connecteur du jeu ; 'all' : tout) et nouvelles versions
+  changelog: (which) => ipcRenderer.invoke('changelog', which),
+  checkAppUpdate: () => ipcRenderer.invoke('app-update-check'),
+  openRelease: (url) => ipcRenderer.invoke('open-release', url),
   onInstallNeeded: (callback) => ipcRenderer.on('install-needed', (_event, state) => callback(state)),
   // Mise à jour Steam du jeu
   onGameUpdated: (callback) => ipcRenderer.on('game-updated', (_event, update) => callback(update)),
@@ -91,6 +95,7 @@ contextBridge.exposeInMainWorld('scrapdeck', {
   listBackups: () => ipcRenderer.invoke('backups-list'),
   backupNow: () => ipcRenderer.invoke('backup-now'),
   restoreBackup: (id) => ipcRenderer.invoke('backup-restore', id),
+  deleteBackup: (id) => ipcRenderer.invoke('backup-delete', id),
   openBackupsFolder: () => ipcRenderer.invoke('open-backups-folder'),
   onBackupDone: (callback) => ipcRenderer.on('backup-done', (_event, result) => callback(result)),
   // IA (module détachable)

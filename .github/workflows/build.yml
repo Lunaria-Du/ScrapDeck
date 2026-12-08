@@ -81,6 +81,11 @@ jobs:
           name: connector
           path: app/resources/connector
 
+      # The changelog, shown by the app ("What's new")
+      - name: Changelog
+        shell: bash
+        run: cp CHANGELOG.md app/resources/CHANGELOG.md
+
       - name: Install dependencies
         working-directory: app
         run: npm ci

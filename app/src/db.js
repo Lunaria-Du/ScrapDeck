@@ -373,6 +373,15 @@ class Store {
       .filter((b) => require('fs').existsSync(b.file)).slice(0, limit);
   }
 
+  // Les fichiers des copies manuelles (à ne jamais supprimer automatiquement)
+  manualBackupFiles() {
+    return new Set(this.all('SELECT file FROM backups WHERE automatic = 0').map((b) => b.file));
+  }
+
+  deleteBackup(id) {
+    this.run('DELETE FROM backups WHERE id = ?', [id]);
+  }
+
   // Minutes depuis la dernière copie de cette partie (Infinity si aucune)
   minutesSinceBackup(saveName) {
     const row = this.all("SELECT (julianday('now', 'localtime') - julianday(max(created_at))) * 1440 AS m FROM backups WHERE save_name = ?", [saveName])[0];

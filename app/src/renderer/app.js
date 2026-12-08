@@ -885,7 +885,20 @@ async function showBackups() {
       showLogLine(new Date().toLocaleTimeString('en-GB'), 'Restore', result.text, result.ok ? 'ok' : 'err', false);
       if (result.ok) showBackups();
     });
-    item.append(text, restore);
+    const remove = document.createElement('button');
+    remove.className = 'ghost';
+    remove.textContent = 'Delete';
+    remove.title = 'Delete this copy from the disk';
+    remove.addEventListener('click', async () => {
+      if (!window.confirm(`Delete the copy of "${b.save_name}" from ${b.created_at.slice(0, 16)}?\n\nIt cannot be undone.`)) return;
+      remove.disabled = true;
+      const result = await api.deleteBackup(b.id);
+      remove.disabled = false;
+      toast(result.text, result.ok ? 'ok' : 'err');
+      showLogLine(new Date().toLocaleTimeString('en-GB'), 'Delete backup', result.text, result.ok ? 'ok' : 'err', false);
+      if (result.ok) showBackups();
+    });
+    item.append(text, restore, remove);
     list.appendChild(item);
   }
 }
@@ -947,6 +960,7 @@ function showInstallBanner(st) {
   document.getElementById('install-banner-text').textContent = text;
   document.getElementById('install-banner-go').textContent = st.connector === 'outdated' ? 'Update' : 'Install';
   document.getElementById('install-banner-go').hidden = st.loader === 'broken';
+  document.getElementById('install-banner-news').hidden = st.connector !== 'outdated';
   document.getElementById('install-banner').hidden = false;
 }
 
@@ -980,6 +994,7 @@ function showInstallModal(st, error) {
   go.textContent = outdated ? 'Update now' : 'Install now';
   go.hidden = broken;
   document.getElementById('install-modal-later').textContent = broken ? 'Close' : 'Later';
+  document.getElementById('install-modal-news').hidden = !outdated || broken;
   document.getElementById('install-banner').hidden = true;
   document.getElementById('install-modal').hidden = false;
   (broken ? document.getElementById('install-modal-later') : go).focus();
@@ -1010,10 +1025,103 @@ document.getElementById('install-modal-go').addEventListener('click', runInstall
 document.getElementById('install-modal-later').addEventListener('click', laterInstall);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!document.getElementById('update-modal').hidden) closeGameUpdate();
+  if (!document.getElementById('changelog-modal').hidden) document.getElementById('changelog-modal').hidden = true;
+  else if (!document.getElementById('update-modal').hidden) closeGameUpdate();
   else if (!document.getElementById('install-modal').hidden) laterInstall();
 });
 document.getElementById('install-go').addEventListener('click', runInstall);
+
+// ---------------------------------------------------------------- Journal des changements, nouvelles versions
+// Le Markdown du journal, en texte seulement (rien n'est lu comme du HTML) : titres, points, paragraphes
+const plainText = (line) => line.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+function renderChangelog(container, sections) {
+  container.replaceChildren();
+  for (const section of sections) {
+    if (section.title) {
+      const title = document.createElement('h3');
+      title.textContent = section.title;
+      if (section.date) title.appendChild(Object.assign(document.createElement('small'), { textContent: section.date }));
+      container.appendChild(title);
+    }
+    let list = null;
+    for (const line of section.lines) {
+      const bullet = line.match(/^[-*]\s+(.*)$/);
+      if (bullet) {
+        if (!list) container.appendChild(list = document.createElement('ul'));
+        list.appendChild(Object.assign(document.createElement('li'), { textContent: plainText(bullet[1]) }));
+        continue;
+      }
+      list = null;
+      const heading = line.match(/^#{1,4}\s+(.*)$/);
+      container.appendChild(Object.assign(document.createElement(heading ? 'h4' : 'p'), { textContent: plainText(heading ? heading[1] : line) }));
+    }
+  }
+}
+
+let changelogGo = null;
+function showChangelog({ title, text, sections, goLabel, onGo }) {
+  document.getElementById('changelog-modal-title').textContent = title;
+  document.getElementById('changelog-modal-text').textContent = text || '';
+  const body = document.getElementById('changelog-modal-body');
+  renderChangelog(body, sections);
+  if (!body.childElementCount) body.appendChild(Object.assign(document.createElement('p'), { textContent: 'No notes for this version.' }));
+  body.scrollTop = 0;
+  const go = document.getElementById('changelog-modal-go');
+  go.textContent = goLabel || '';
+  go.hidden = !goLabel;
+  changelogGo = onGo || null;
+  document.getElementById('changelog-modal').hidden = false;
+  document.getElementById('changelog-modal-close').focus();
+}
+const versionSections = (entries) => entries.map((e) => ({ title: `ScrapDeck ${e.version}`, date: e.date, lines: e.lines }));
+
+// Ce qui a changé depuis la version du connecteur qui est dans le jeu
+async function showConnectorNews() {
+  const log = await api.changelog('connector');
+  showChangelog({
+    title: "What's new",
+    text: log.since ? `Changes since ScrapDeck ${log.since}, the version your game's connector came with.`
+      : `Changes in ScrapDeck ${log.appVersion}.`,
+    sections: versionSections(log.entries),
+  });
+}
+document.getElementById('install-banner-news').addEventListener('click', showConnectorNews);
+document.getElementById('install-modal-news').addEventListener('click', showConnectorNews);
+document.getElementById('changelog-all').addEventListener('click', async () => {
+  const log = await api.changelog('all');
+  showChangelog({ title: "What's new", text: `Every version up to ScrapDeck ${log.appVersion}, newest first.`, sections: versionSections(log.entries) });
+});
+document.getElementById('changelog-modal-close').addEventListener('click', () => { document.getElementById('changelog-modal').hidden = true; });
+document.getElementById('changelog-modal-go').addEventListener('click', () => {
+  document.getElementById('changelog-modal').hidden = true;
+  if (changelogGo) changelogGo();
+});
+
+// Une version plus récente sur GitHub (une seule demande par lancement, si le réglage est allumé)
+async function checkAppUpdate() {
+  const release = await api.checkAppUpdate();
+  if (!release) return;
+  document.getElementById('app-update-title').textContent = `ScrapDeck ${release.version} is available`;
+  document.getElementById('app-update-text').textContent = `You have ${release.current}. Download it from GitHub, then replace your copy of ScrapDeck.`;
+  document.getElementById('app-update-banner').hidden = false;
+  document.getElementById('app-update-news').onclick = () => showChangelog({
+    title: `ScrapDeck ${release.version}`, text: `You have ${release.current}.`, sections: [{ lines: release.lines }],
+    goLabel: 'Download', onGo: () => api.openRelease(release.url),
+  });
+  document.getElementById('app-update-download').onclick = () => api.openRelease(release.url);
+}
+document.getElementById('app-update-later').addEventListener('click', () => { document.getElementById('app-update-banner').hidden = true; });
+(async () => {
+  const toggle = document.getElementById('update-check');
+  toggle.checked = (await api.getSetting('update_check')) !== '0';
+  toggle.addEventListener('change', () => {
+    api.setSetting('update_check', toggle.checked ? 1 : 0);
+    if (toggle.checked) checkAppUpdate();
+    else document.getElementById('app-update-banner').hidden = true;
+  });
+  checkAppUpdate();
+})();
 document.getElementById('install-check').addEventListener('click', async () => showInstall(await api.installCheck()));
 document.getElementById('install-remove').addEventListener('click', async (e) => {
   const button = e.currentTarget;

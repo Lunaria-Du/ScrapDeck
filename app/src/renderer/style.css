@@ -254,6 +254,22 @@ input.inline-name:focus { border-color: var(--accent); background: var(--input);
 .card.guest-locked.waiting .name::after { content: "Not allowed"; }
 .player-level { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
 #install-banner small { display: block; color: var(--muted); margin-top: 2px; }
+/* Nouvelle version de ScrapDeck sur GitHub (vert : une bonne nouvelle, pas un problème) */
+#app-update-banner { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 16px;
+  border: 1.5px solid var(--ok); border-left-width: 5px; border-radius: 12px; background: rgba(139, 211, 111, 0.08); }
+#app-update-banner strong { font-family: var(--title); letter-spacing: 0.04em; }
+#app-update-banner small { display: block; color: var(--muted); margin-top: 2px; }
+/* Journal des changements : au-dessus de la fenêtre d'installation qui peut l'ouvrir */
+#changelog-modal { z-index: 60; }
+.modal.wide { width: min(600px, 100%); }
+#changelog-modal-body { max-height: min(55vh, 520px); overflow-y: auto; text-align: left; padding: 4px 14px 4px 4px;
+  user-select: text; }
+#changelog-modal-body h3 { margin: 16px 0 6px; font-family: var(--title); font-size: 15px; letter-spacing: 0.06em; color: var(--accent); }
+#changelog-modal-body h3:first-child { margin-top: 0; }
+#changelog-modal-body h4 { margin: 10px 0 4px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
+#changelog-modal-body h3 small { margin-left: 8px; font-family: inherit; font-size: 12px; letter-spacing: 0; color: var(--muted); }
+#changelog-modal-body ul { margin: 0 0 8px; padding: 6px 12px 6px 28px; line-height: 1.55; }
+#changelog-modal-body p { text-align: left; margin: 0 0 8px; }
 
 #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); max-width: 70%; z-index: 10; cursor: pointer;
   background: #232324; border: 1.5px solid var(--line); border-left: 4px solid var(--accent);

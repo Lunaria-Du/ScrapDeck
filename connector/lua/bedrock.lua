@@ -83,7 +83,9 @@ local function wrapWorlds()
 		if type( class ) == "table" and not wrappedWorlds[class] and type( class.server_onMelee ) == "function" then
 			local original = class.server_onMelee
 			class.server_onMelee = function( self, hitPos, attacker, target, ... )
-				if on and type( target ) == "VoxelTerrain" and type( attacker ) == "Player" and self.world then
+				-- Un joueur qui a le Super Hammer : c'est superhammer.lua qui creuse (plus large, toutes les matières)
+				local superHammer = SD.hasSuperHammer and SD.hasSuperHammer( attacker )
+				if on and not superHammer and type( target ) == "VoxelTerrain" and type( attacker ) == "Player" and self.world then
 					if not logged.melee then
 						logged.melee = true
 						SD.log( "bedrock: hammer hit on terrain, digging every material" )

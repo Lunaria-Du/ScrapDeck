@@ -56,8 +56,16 @@
     <div class="screens">
     <div id="install-banner" hidden>
       <div class="grow"><strong id="install-banner-title"></strong><small id="install-banner-text"></small></div>
+      <button id="install-banner-news" class="ghost" hidden>What's new</button>
       <button id="install-banner-go" class="run-always">Install</button>
       <button id="install-banner-later" class="ghost">Later</button>
+    </div>
+    <!-- Une version plus récente de ScrapDeck est sortie sur GitHub -->
+    <div id="app-update-banner" hidden>
+      <div class="grow"><strong id="app-update-title"></strong><small id="app-update-text"></small></div>
+      <button id="app-update-news" class="ghost">What's new</button>
+      <button id="app-update-download" class="run-always">Download</button>
+      <button id="app-update-later" class="ghost">Later</button>
     </div>
     <div id="role-banner" hidden>
       <div class="grow"><strong id="role-banner-title"></strong><small id="role-banner-text"></small></div>
@@ -89,7 +97,14 @@
           <input type="checkbox" id="demo-toggle" class="switch">
         </label>
         <div class="row"><div><strong>Game connection</strong><small id="info-address"></small></div></div>
-        <div class="row"><div><strong>Versions</strong><small id="info-versions"></small></div></div>
+        <div class="row">
+          <div><strong>Versions</strong><small id="info-versions"></small></div>
+          <button id="changelog-all" class="ghost">What's new</button>
+        </div>
+        <label class="row">
+          <div><strong>Check for new versions</strong><small>When ScrapDeck starts, it asks GitHub for the latest release and tells you if a newer version is out. Nothing else is sent.</small></div>
+          <input type="checkbox" id="update-check" class="switch">
+        </label>
         <div class="row">
           <div><strong>Game folder</strong><small id="info-game"></small></div>
           <button id="choose-game" class="ghost">Choose…</button>
@@ -119,7 +134,7 @@
           <input type="checkbox" id="backup-auto" class="switch">
         </label>
         <div class="row">
-          <div><strong>Copies kept per world</strong><small>The oldest ones are deleted. A big survival world can weigh 60 MB.</small></div>
+          <div><strong>Automatic copies kept per world</strong><small>The oldest automatic copies are deleted. Manual copies (Back up now, and the copy made before a restore) are kept until you delete them. A big survival world can weigh 60 MB.</small></div>
           <input id="backup-keep" type="number" min="1" max="50" value="5">
         </div>
         <div class="row">
@@ -313,10 +328,24 @@
       <h2 id="install-modal-title"></h2>
       <p id="install-modal-text"></p>
       <ul id="install-modal-risks"></ul>
+      <p><button id="install-modal-news" class="ghost small" hidden>What's new in this version</button></p>
       <p id="install-modal-hint" class="modal-hint"></p>
       <div class="modal-buttons">
         <button id="install-modal-later" class="ghost">Later</button>
         <button id="install-modal-go" class="run-always big"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal des changements (CHANGELOG.md, ou les notes d'une release GitHub) -->
+  <div id="changelog-modal" class="modal-backdrop" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title">
+      <h2 id="changelog-modal-title">What's new</h2>
+      <p id="changelog-modal-text"></p>
+      <div id="changelog-modal-body"></div>
+      <div class="modal-buttons">
+        <button id="changelog-modal-close" class="ghost">Close</button>
+        <button id="changelog-modal-go" class="run-always big" hidden></button>
       </div>
     </div>
   </div>

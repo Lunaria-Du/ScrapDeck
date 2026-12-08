@@ -19,6 +19,8 @@ mkdir -p "$RES/lua"
 cp "$ROOT/connector/build/ScrapDeck.dll" "$RES/"
 cp "$ROOT"/connector/lua/*.lua "$RES/lua/"
 echo "Connector bundled: ScrapDeck.dll + $(ls "$RES/lua" | wc -l) Lua files"
+# Le journal des changements, affiché par l'application (« What's new »)
+cp "$ROOT/CHANGELOG.md" "$ROOT/app/resources/CHANGELOG.md"
 
 # 2. L'application, construite dans le conteneur (avec Wine)
 cd "$ROOT/app"
